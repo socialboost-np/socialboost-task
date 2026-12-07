@@ -26,7 +26,7 @@ img{max-width:200px;border-radius:7px;margin-top:6px;display:block}
 <div class="box">
   <b>SocialBoost Task</b> — Balance: <span id="bal" class="st-ok">0</span> Coins<br><br>
   <button type="button" class="b1" onclick="go('u')">User Panel</button>
-  <button type="button" class="b4" onclick="go('a')">Admin Panel</button>
+  <button type="button" id="adminBtn" class="b4" onclick="go('a')">Admin Panel</button>
   <button type="button" class="b3" onclick="rst()">Reset</button>
 </div>
 
@@ -241,36 +241,54 @@ function ren(){
 }
 ren();
 </script>
-  <script>
+
+<script>
 (function() {
   const ADMIN_PIN = "97051";
-  let adminUnlocked = false;
+  const SECRET_HASH = "#admin97051";
+  const adminBtn = document.getElementById("adminBtn");
+  const origGo = window.go;
 
-  function askAdminPin() {
-    if (adminUnlocked) return true;
-    const input = prompt("Admin Panel खोल्न PIN हाल्नुहोस्:");
+  if (adminBtn) {
+    adminBtn.style.display = "none";
+  }
+
+  function verifyPin() {
+    const input = prompt("Admin PIN हाल्नुहोस्:");
     if (input === ADMIN_PIN) {
-      adminUnlocked = true;
       return true;
     }
     alert("गलत PIN! Admin Panel खुल्दैन।");
     return false;
   }
 
-  document.addEventListener("click", function(e) {
-    const target = e.target.closest("button, a, [role='tab'], .tab-btn, .admin-btn, [onclick*='admin' i], [onclick*='Admin' i]");
-    if (!target) return;
-
-    const text = (target.innerText || target.textContent || "").toLowerCase();
-    const attrs = ((target.id || "") + " " + (target.className || "") + " " + (target.getAttribute("onclick") || "") + " " + (target.getAttribute("data-tab") || "") + " " + (target.getAttribute("data-panel") || "")).toLowerCase();
-
-    if (text.includes("admin") || attrs.includes("admin")) {
-      if (!askAdminPin()) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
+  window.go = function(view) {
+    if (view === "a") {
+      if (!verifyPin()) {
+        document.getElementById("uView").classList.remove("hide");
+        document.getElementById("aView").classList.add("hide");
+        return;
       }
     }
-  }, true);
+    if (typeof origGo === "function") {
+      origGo(view);
+    }
+  };
+
+  function openAdminFromHash() {
+    if (window.location.hash === SECRET_HASH) {
+      if (verifyPin()) {
+        if (adminBtn) adminBtn.style.display = "inline-block";
+        if (typeof origGo === "function") origGo("a");
+      } else {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (typeof origGo === "function") origGo("u");
+      }
+    }
+  }
+
+  openAdminFromHash();
+  window.addEventListener("hashchange", openAdminFromHash);
 })();
 </script>
 </body>
