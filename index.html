@@ -248,14 +248,17 @@ ren();
   const SECRET_HASH = "#admin97051";
   const adminBtn = document.getElementById("adminBtn");
   const origGo = window.go;
+  let pinVerified = false;
 
   if (adminBtn) {
     adminBtn.style.display = "none";
   }
 
   function verifyPin() {
+    if (pinVerified) return true;
     const input = prompt("Admin PIN हाल्नुहोस्:");
     if (input === ADMIN_PIN) {
+      pinVerified = true;
       return true;
     }
     alert("गलत PIN! Admin Panel खुल्दैन।");
