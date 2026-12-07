@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialBoost Task — Social Tasks & Rewards</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --blue: #3b82f6;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 50px;
+    }
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #22c55e, #3b82f6);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px;
+      padding: 9px 14px; font-weight: 600; font-size: 14px;
+      transition: 0.15s;
+    }
+    .btn-tab { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-green { background: var(--accent); color: #052e16; }
+    .btn-green:hover { background: var(--accent-hover); color: #fff; }
+    .btn-red { background: var(--danger); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .container { max-width: 980px; margin: 20px auto; padding: 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
+    }
+    .stat small { color: var(--muted); display: block; margin-bottom: 6px; }
+    .stat strong { font-size: 22px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    h2, h3 { margin-top: 0; }
+    .task-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .b-pending { background: rgba(245,158,11,.2); color: #fbbf24; }
+    .b-approved { background: rgba(34,197,94,.2); color: #4ade80; }
+    .b-rejected { background: rgba(239,68,68,.2); color: #f87171; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a;
+      color: var(--text); margin-top: 6px; margin-bottom: 12px;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .proof-img { max-width: 220px; max-height: 160px; border-radius: 8px; margin-top: 8px; display: block; border: 1px solid var(--border); }
+    .muted { color: var(--muted); font-size: 13px; }
+    a { color: #60a5fa; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">SB</div>
+    <div>
+      <div style="font-weight:800;font-size:17px;">SocialBoost Task</div>
+      <div class="muted">Follow • Subscribe • Join & Earn</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="btn-tab active" id="tabUser" onclick="switchTab('user')">👤 User Panel</button>
+    <button class="btn-tab" id="tabAdmin" onclick="switchTab('admin')">🛡️ Admin Panel</button>
+    <button class="btn-tab" onclick="resetDemoData()">🔄 Reset Sample Data</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- USER VIEW -->
+  <div id="userView">
+    <div class="grid">
+      <div class="stat">
+        <small>तपाईंको हालको ब्यालेन्स (Balance)</small>
+        <strong id="userBalance">0</strong>
+      </div>
+      <div class="stat">
+        <small>स्वीकृत टास्क (Approved)</small>
+        <strong id="approvedCount">0</strong>
+      </div>
+      <div class="stat">
+        <small>जाँच हुँदै गरेको (Pending)</small>
+        <strong id="pendingCount">0</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>१. तपाईंको प्रोफाइल र सोसल अकाउन्ट विवरण</h3>
+      <p class="muted">फेक काम रोक्न तपाईंले जुन एकाउन्टबाट फलो/सब्स्क्राइब गर्नुहुन्छ, त्यसको नाम र युजरनेम/लिङ्क यहाँ सेभ गर्नुहोस्।</p>
+      <div class="form-grid">
+        <div>
+          <label>तपाईंको नाम</label>
+          <input type="text" id="profileName" placeholder="जस्तै: सुमन थापा" />
+        </div>
+        <div>
+          <label>Instagram / TikTok / Facebook / YouTube Handle वा Link</label>
+          <input type="text" id="profileHandle" placeholder="जस्तै: @social_user123" />
+        </div>
+      </div>
+      <button class="btn-blue" onclick="saveProfile()">प्रोफाइल सेभ गर्नुहोस्</button>
+      <span id="profileSavedMsg" class="muted" style="margin-left:10px;"></span>
+    </div>
+
+    <div class="card">
+      <h3>२. उपलब्ध टास्कहरू — SocialBoost Task</h3>
+      <p class="muted">पहिले लिंक खोलेर Follow / Subscribe / Join गर्नुहोस्, त्यसपछि प्रमाण (Username/Note र Screenshot) पठाउनुहोस्।</p>
+      <div id="taskList"></div>
+    </div>
+
+    <div class="card">
+      <h3>३. तपाईंले पठाएका टास्कहरू (My Submissions)</h3>
+      <div id="mySubmissions"></div>
+    </div>
+
+    <div class="card">
+      <h3>४. विथड्रल अनुरोध (Withdraw Request)</h3>
+      <div class="form-grid">
+        <div>
+          <label>रकम / पोइन्ट (न्यूनतम 50)</label>
+          <input type="number" id="withdrawAmount" placeholder="जस्तै: 50" />
+        </div>
+        <div>
+          <label>भुक्तानी माध्यम र विवरण (Wallet / Account)</label>
+          <input type="text" id="withdrawMethod" placeholder="जस्तै: eSewa / Wallet ID" />
+        </div>
+      </div>
+      <button class="btn-green" onclick="requestWithdraw()">Withdraw पठाउनुहोस्</button>
+      <div id="withdrawList" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="adminView" class="hidden">
+    <div class="card">
+      <h3>नयाँ टास्क थप्नुहोस् — SocialBoost Task Admin</h3>
+      <div class="form-grid">
+        <div>
+          <label>प्लेटफर्म छान्नुहोस्</label>
+          <select id="newPlatform">
+            <option value="YouTube Subscribe">YouTube Subscribe</option>
+            <option value="Facebook Follow">Facebook Follow</option>
+            <option value="TikTok Follow">TikTok Follow</option>
+            <option value="Instagram Follow">Instagram Follow</option>
+            <option value="WhatsApp Channel Join">WhatsApp Channel Join</option>
+          </select>
+        </div>
+        <div>
+          <label>टास्कको शीर्षक</label>
+          <input type="text" id="newTitle" placeholder="जस्तै: इन्स्टाग्राम पेज फलो गर्नुहोस्" />
+        </div>
+        <div>
+          <label>रिवार्ड (Reward)</label>
+          <input type="number" id="newReward" placeholder="जस्तै: 10" />
+        </div>
+        <div>
+          <label>टास्क लिंक (URL)</label>
+          <input type="text" id="newLink" placeholder="https://..." />
+        </div>
+      </div>
+      <label>निर्देशन (Instructions)</label>
+      <input type="text" id="newInstruction" placeholder="जस्तै: Follow गरेर आफ्नो युजरनेम र स्क्रीनसट पठाउनुहोस्।" />
+      <button class="btn-green" onclick="addTask()">+ टास्क प्रकाशित गर्नुहोस्</button>
+    </div>
+
+    <div class="card">
+      <h3>युजरले पठाएका टास्क जाँच गर्नुहोस् (Approve / Reject)</h3>
+      <div id="adminSubmissions"></div>
+    </div>
+
+    <div class="card">
+      <h3>विथड्रल अनुरोधहरू (Withdrawal Requests)</h3>
+      <div id="adminWithdrawals"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "socialboost_task_v1";
+
+  const defaultData = {
+    profile: { name: "SocialBoost Member", handle: "@sb_member" },
+    balance: 0,
+    tasks: [
+      {
+        id: 1,
+        platform: "YouTube Subscribe",
+        title: "युट्युब च्यानल सब्स्क्राइब गरेर स्क्रीनसट पठाउनुहोस्",
+        reward: 10,
+        link: "https://youtube.com",
+        instruction: "सब्स्क्राइब बटन थिचेर Subscribed देखिने स्क्रीनसट राख्नुहोस्।"
+      },
+      {
+        id: 2,
+        platform: "TikTok Follow",
+        title: "टिकटक एकाउन्ट फलो गर्नुहोस्",
+        reward: 10,
+        link: "https://tiktok.com",
+        instruction: "Follow गरेपछि आफ्नो TikTok युजरनेम र स्क्रीनसट पठाउनुहोस्।"
+      },
+      {
+        id: 3,
+        platform: "Facebook Follow",
+        title: "फेसबुक पेज फलो गर्नुहोस्",
+        reward: 10,
+        link: "https://facebook.com",
+        instruction: "पेज Follow गरेर प्रमाण पठाउनुहोस्।"
+      },
+      {
+        id: 4,
+        platform: "Instagram Follow",
+        title: "इन्स्टाग्राम एकाउन्ट फलो गर्नुहोस्",
+        reward: 10,
+        link: "https://instagram.com",
+        instruction: "Follow गरेपछि आफ्नो Instagram युजरनेम र स्क्रीनसट पठाउनुहोस्।"
+      },
+      {
+        id: 5,
+        platform: "WhatsApp Channel Join",
+        title: "ह्वाट्सएप च्यानल जोइन गर्नुहोस्",
+        reward: 10,
+        link: "https://whatsapp.com",
+        instruction: "च्यानल जोइन गरेर Joined देखिने स्क्रीनसट पठाउनुहोस्।"
+      }
+    ],
+    submissions: [],
+    withdrawals: []
+  };
+
+  let state = loadState();
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
+      return structuredClone(defaultData);
+    }
+    return JSON.parse(raw);
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    renderAll();
+  }
+
+  function resetDemoData() {
+    state = structuredClone(defaultData);
+    saveState();
+    alert("SocialBoost Task को सुरुवाती डाटा रिसेट भयो।");
+  }
+
+  function switchTab(tab) {
+    document.getElementById("userView").classList.toggle("hidden", tab !== "user");
+    document.getElementById("adminView").classList.toggle("hidden", tab !== "admin");
+    document.getElementById("tabUser").classList.toggle("active", tab === "user");
+    document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
+  }
+
+  function saveProfile() {
+    const name = document.getElementById("profileName").value.trim();
+    const handle = document.getElementById("profileHandle").value.trim();
+    if (!name || !handle) {
+      alert("कृपया नाम र युजरनेम/लिङ्क दुवै भर्नुहोस्।");
+      return;
+    }
+    state.profile = { name, handle };
+    saveState();
+    document.getElementById("profileSavedMsg").textContent = "✓ सेभ भयो!";
+    setTimeout(() => { document.getElementById("profileSavedMsg").textContent = ""; }, 2000);
+  }
+
+  function addTask() {
+    const platform = document.getElementById("newPlatform").value;
+    const title = document.getElementById("newTitle").value.trim();
+    const reward = Number(document.getElementById("newReward").value);
+    const link = document.getElementById("newLink").value.trim();
+    const instruction = document.getElementById("newInstruction").value.trim();
+
+    if (!title || !reward || reward <= 0 || !link) {
+      alert("कृपया टास्कको शीर्षक, रिवार्ड र लिङ्क भर्नुहोस्।");
+      return;
+    }
+
+    state.tasks.push({
+      id: Date.now(),
+      platform,
+      title,
+      reward,
+      link,
+      instruction: instruction || "टास्क पूरा गरी प्रमाण पठाउनुहोस्।"
+    });
+
+    document.getElementById("newTitle").value = "";
+    document.getElementById("newReward").value = "";
+    document.getElementById("newLink").value = "";
+    document.getElementById("newInstruction").value = "";
+    saveState();
+    alert("नयाँ टास्क थपियो!");
+  }
+
+  function submitProof(taskId) {
+    const task = state.tasks.find(t => t.id === taskId);
+    const proofText = document.getElementById(`proofText-${taskId}`).value.trim();
+    const fileInput = document.getElementById(`proofFile-${taskId}`);
+
+    if (!proofText) {
+      alert("कृपया आफ्नो युजरनेम वा प्रमाण विवरण लेख्नुहोस्।");
+      return;
+    }
+
+    const finalizeSubmission = (imgDataUrl) => {
+      state.submissions.unshift({
+        id: Date.now(),
+        taskId: task.id,
+        platform: task.platform,
+        taskTitle: task.title,
+        reward: task.reward,
+        userName: state.profile.name,
+        userHandle: state.profile.handle,
+        proofText,
+        proofImage: imgDataUrl || "",
+        status: "Pending"
+      });
+      saveState();
+      alert("टास्क प्रमाण पठाइयो! अब Admin Panel बाट Approve/Reject जाँच्न सक्नुहुन्छ।");
+    };
+
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => finalizeSubmission(reader.result);
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      finalizeSubmission("");
+    }
+  }
+
+  function decideSubmission(subId, decision) {
+    const sub = state.submissions.find(s => s.id === subId);
+    if (!sub || sub.status !== "Pending") return;
+
+    sub.status = decision;
+    if (decision === "Approved") {
+      state.balance += Number(sub.reward);
+    }
+    saveState();
+  }
+
+  function requestWithdraw() {
+    const amount = Number(document.getElementById("withdrawAmount").value);
+    const method = document.getElementById("withdrawMethod").value.trim();
+
+    if (!amount || amount < 50) {
+      alert("कम्तीमा 50 वा सोभन्दा बढी रकम मात्र विथड्रल गर्न मिल्छ।");
+      return;
+    }
+    if (amount > state.balance) {
+      alert("तपाईंको ब्यालेन्स अपुग छ।");
+      return;
+    }
+    if (!method) {
+      alert("कृपया भुक्तानी माध्यम/विवरण भर्नुहोस्।");
+      return;
+    }
+
+    state.balance -= amount;
+    state.withdrawals.unshift({
+      id: Date.now(),
+      amount,
+      method,
+      status: "Pending"
+    });
+    document.getElementById("withdrawAmount").value = "";
+    document.getElementById("withdrawMethod").value = "";
+    saveState();
+  }
+
+  function decideWithdraw(wId, status) {
+    const w = state.withdrawals.find(item => item.id === wId);
+    if (!w || w.status !== "Pending") return;
+    w.status = status;
+    if (status === "Rejected") {
+      state.balance += Number(w.amount);
+    }
+    saveState();
+  }
+
+  function badgeHtml(status) {
+    if (status === "Approved") return `<span class="badge b-approved">Approved</span>`;
+    if (status === "Rejected") return `<span class="badge b-rejected">Rejected</span>`;
+    return `<span class="badge b-pending">Pending</span>`;
+  }
+
+  function renderAll() {
+    document.getElementById("profileName").value = state.profile.name;
+    document.getElementById("profileHandle").value = state.profile.handle;
+
+    document.getElementById("userBalance").textContent = state.balance;
+    document.getElementById("approvedCount").textContent = state.submissions.filter(s => s.status === "Approved").length;
+    document.getElementById("pendingCount").textContent = state.submissions.filter(s => s.status === "Pending").length;
+
+    const taskList = document.getElementById("taskList");
+    taskList.innerHTML = state.tasks.map(t => `
+      <div class="task-item">
+        <div class="row">
+          <div>
+            <span class="badge b-approved">${t.platform}</span>
+            <strong style="margin-left:6px;font-size:16px;">${t.title}</strong>
+          </div>
+          <strong style="color:#4ade80;">+${t.reward}</strong>
+        </div>
+        <p class="muted" style="margin:8px 0;">${t.instruction}</p>
+        <div style="margin-bottom:10px;">
+          <a href="${t.link}" target="_blank" rel="noopener">🔗 टास्क लिङ्क खोल्नुहोस्</a>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label>प्रमाण / तपाईंको अकाउन्ट नाम</label>
+            <input type="text" id="proofText-${t.id}" placeholder="जस्तै: मैले फलो गरें (@my_id)" />
+          </div>
+          <div>
+            <label>स्क्रीनसट (ऐच्छिक तर सिफारिस गरिएको)</label>
+            <input type="file" id="proofFile-${t.id}" accept="image/*" />
+          </div>
+        </div>
+        <button class="btn-green" onclick="submitProof(${t.id})">प्रमाण पठाउनुहोस्</button>
+      </div>
+    `).join("");
+
+    const mySub = document.getElementById("mySubmissions");
+    mySub.innerHTML = state.submissions.length ? state.submissions.map(s => `
+      <div class="task-item">
+        <div class="row">
+          <div><strong>${s.platform}</strong> — ${s.taskTitle} (+${s.reward})</div>
+          ${badgeHtml(s.status)}
+        </div>
+        <div class="muted" style="margin-top:6px;">प्रमाण: ${s.proofText}</div>
+        ${s.proofImage ? `<img class="proof-img" src="${s.proofImage}" alt="Proof" />` : ""}
+      </div>
+    `).join("") : `<p class="muted">अहिलेसम्म कुनै टास्क पठाइएको छैन।</p>`;
+
+    const wList = document.getElementById("withdrawList");
+    wList.innerHTML = state.withdrawals.map(w => `
+      <div class="task-item row">
+        <div>रकम: <strong>${w.amount}</strong> | विवरण: ${w.method}</div>
+        ${badgeHtml(w.status)}
+      </div>
+    `).join("");
+
+    const adminSub = document.getElementById("adminSubmissions");
+    adminSub.innerHTML = state.submissions.length ? state.submissions.map(s => `
+      <div class="task-item">
+        <div class="row">
+          <div>
+            <strong>${s.userName}</strong> (${s.userHandle}) — <strong>${s.platform}</strong> (+${s.reward})
+          </div>
+          ${badgeHtml(s.status)}
+        </div>
+        <p style="margin:8px 0;">टास्क: ${s.taskTitle}<br/>प्रमाण: ${s.proofText}</p>
+        ${s.proofImage ? `<img class="proof-img" src="${s.proofImage}" alt="Proof" />` : ""}
+        ${s.status === "Pending" ? `
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn-green" onclick="decideSubmission(${s.id}, 'Approved')">✓ Approve (+${s.reward})</button>
+            <button class="btn-red" onclick="decideSubmission(${s.id}, 'Rejected')">✕ Reject</button>
+          </div>
+        ` : ""}
+      </div>
+    `).join("") : `<p class="muted">जाँच्नुपर्ने टास्क छैन।</p>`;
+
+    const adminW = document.getElementById("adminWithdrawals");
+    adminW.innerHTML = state.withdrawals.length ? state.withdrawals.map(w => `
+      <div class="task-item">
+        <div class="row">
+          <div>रकम: <strong>${w.amount}</strong> | विवरण: ${w.method}</div>
+          ${badgeHtml(w.status)}
+        </div>
+        ${w.status === "Pending" ? `
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn-green" onclick="decideWithdraw(${w.id}, 'Approved')">✓ Paid / Approve</button>
+            <button class="btn-red" onclick="decideWithdraw(${w.id}, 'Rejected')">✕ Reject & Refund</button>
+          </div>
+        ` : ""}
+      </div>
+    `).join("") : `<p class="muted">कुनै विथड्रल अनुरोध छैन।</p>`;
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
