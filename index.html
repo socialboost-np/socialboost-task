@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SocialBoost Task</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:12px}
+.box{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:12px}
+.rule{background:#2b1518;border:1px solid #ef4444;color:#fecaca}
+.item{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;margin-bottom:8px}
+button{padding:9px 12px;border:none;border-radius:7px;font-weight:bold;color:#fff;margin-right:6px;margin-top:4px;cursor:pointer}
+.b1{background:#2563eb}.b2{background:#16a34a}.b3{background:#dc2626}.b4{background:#475569}
+input,select{width:100%;padding:9px;margin:6px 0 10px;border-radius:7px;border:1px solid #475569;background:#0b1120;color:#fff;box-sizing:border-box}
+.hide{display:none}
+a{color:#60a5fa}
+img{max-width:200px;border-radius:7px;margin-top:6px;display:block}
+.st-ok{color:#4ade80;font-weight:bold}
+.st-no{color:#f87171;font-weight:bold}
+.st-wait{color:#fbbf24;font-weight:bold}
+.tag{display:inline-block;background:#1e3a8a;color:#bfdbfe;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:bold;margin-right:6px}
+</style>
+</head>
+<body>
+
+<div class="box">
+  <b>SocialBoost Task</b> — Balance: <span id="bal" class="st-ok">0</span> Coins<br><br>
+  <button type="button" class="b1" onclick="go('u')">User Panel</button>
+  <button type="button" class="b4" onclick="go('a')">Admin Panel</button>
+  <button type="button" class="b3" onclick="rst()">Reset</button>
+</div>
+
+<div id="uView">
+  <div class="box rule">
+    <b>⚠️ नियमहरू (Rules)</b>
+    <ul id="rList"></ul>
+  </div>
+
+  <div class="box">
+    <b>१. नाम र सोसल अकाउन्ट</b>
+    <input id="pName" placeholder="तपाईंको नाम">
+    <input id="pHandle" placeholder="सोसल Username / Link">
+    <button type="button" class="b1" onclick="saveP()">Save</button>
+    <span id="pMsg" class="st-ok"></span>
+  </div>
+
+  <div class="box">
+    <b>२. उपलब्ध टास्कहरू</b>
+    <div id="uTasks"></div>
+  </div>
+
+  <div class="box">
+    <b>३. पठाएका टास्कहरू</b>
+    <div id="uSubs"></div>
+  </div>
+
+  <div class="box">
+    <b>४. Withdraw (Min: <span id="minShow">20</span> Coins)</b>
+    <input type="number" id="wCoin" placeholder="Coins">
+    <select id="wMeth">
+      <option>eSewa</option>
+      <option>Khalti</option>
+      <option>Bank</option>
+    </select>
+    <input id="wAcc" placeholder="नम्बर वा बैंक खाता विवरण">
+    <button type="button" class="b2" onclick="addW()">Withdraw</button>
+    <div id="uWds"></div>
+  </div>
+</div>
+
+<div id="aView" class="hide">
+  <div class="box">
+    <b>Minimum Withdraw Coins</b>
+    <input type="number" id="minInp" placeholder="20">
+    <button type="button" class="b1" onclick="saveM()">Save Min</button>
+  </div>
+
+  <div class="box">
+    <b>नयाँ नियम थप्नुहोस्</b>
+    <input id="rInp" placeholder="जस्तै: Unfollow वा Unsubscribe गरेमा Coins काटिनेछ।">
+    <button type="button" class="b1" onclick="addR()">Add Rule</button>
+    <div id="aRules"></div>
+  </div>
+
+  <div class="box">
+    <b>नयाँ टास्क थप्नुहोस्</b>
+    <select id="tPlat">
+      <option>YouTube</option>
+      <option>TikTok</option>
+      <option>Facebook</option>
+      <option>Instagram</option>
+      <option>WhatsApp</option>
+      <option>Other</option>
+    </select>
+    <input id="tTitle" placeholder="जस्तै: Facebook Like गर्नुहोस् / YouTube Subscribe गर्नुहोस्">
+    <input type="number" id="tCoin" placeholder="Coins (जस्तै: 2)">
+    <input id="tLink" placeholder="https://...">
+    <button type="button" class="b2" onclick="addT()">Add Task</button>
+  </div>
+
+  <div class="box">
+    <b>सक्रिय टास्कहरू</b>
+    <div id="aTasks"></div>
+  </div>
+
+  <div class="box">
+    <b>टास्क जाँच (Approve / Reject)</b>
+    <div id="aSubs"></div>
+  </div>
+
+  <div class="box">
+    <b>Withdraw अनुरोधहरू</b>
+    <div id="aWds"></div>
+  </div>
+</div>
+
+<script>
+const K = "sb_color_plat_v1";
+const defR = [
+  "फलो/सब्स्क्राइब/लाइक गरेर पछि Unfollow, Unsubscribe वा हटाएमा Coins काटिनेछ।",
+  "सही युजरनेम र स्पष्ट प्रमाण मात्र पठाउनुहोस्।",
+  "फेक काम गरेमा Reject हुनेछ।"
+];
+let d = {name:"",handle:"",bal:0,min:20,rules:defR.slice(),tasks:[],subs:[],wds:[]};
+try{const s=localStorage.getItem(K);if(s)d=Object.assign(d,JSON.parse(s));}catch(e){}
+
+function sv(){try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}ren();}
+function go(v){
+  document.getElementById("uView").classList.toggle("hide",v!=="u");
+  document.getElementById("aView").classList.toggle("hide",v!=="a");
+}
+function rst(){
+  d={name:"",handle:"",bal:0,min:20,rules:defR.slice(),tasks:[],subs:[],wds:[]};
+  sv();
+}
+function saveP(){
+  d.name=document.getElementById("pName").value.trim();
+  d.handle=document.getElementById("pHandle").value.trim();
+  sv();
+  document.getElementById("pMsg").textContent=" ✓ सेभ भयो";
+  setTimeout(()=>{document.getElementById("pMsg").textContent="";},2000);
+}
+function saveM(){
+  const v=Number(document.getElementById("minInp").value);
+  if(v>0){d.min=v;sv();}
+}
+function addR(){
+  const el=document.getElementById("rInp");
+  if(el.value.trim()){d.rules.push(el.value.trim());el.value="";sv();}
+}
+function delR(i){d.rules.splice(i,1);sv();}
+function addT(){
+  const plat=document.getElementById("tPlat").value;
+  const title=document.getElementById("tTitle").value.trim();
+  const coin=Number(document.getElementById("tCoin").value);
+  const link=document.getElementById("tLink").value.trim();
+  if(!title||!coin||!link)return;
+  d.tasks.push({id:Date.now()+Math.random(),plat,title,coin,link});
+  document.getElementById("tTitle").value="";
+  document.getElementById("tCoin").value="";
+  document.getElementById("tLink").value="";
+  sv();
+}
+function delT(id){d.tasks=d.tasks.filter(x=>x.id!==id);sv();}
+function sendP(id){
+  const t=d.tasks.find(x=>x.id===id);
+  const pr=document.getElementById("pr-"+id).value.trim();
+  const fl=document.getElementById("fl-"+id).files[0];
+  if(!t||!pr)return;
+  const done=(img)=>{
+    d.subs.unshift({id:Date.now()+Math.random(),plat:t.plat,title:t.title,coin:t.coin,u:d.name||"User",h:d.handle||"-",pr,img,st:"Pending"});
+    sv();
+  };
+  if(fl){const r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(fl);}else done("");
+}
+function actS(id,st){
+  const s=d.subs.find(x=>x.id===id);
+  if(!s||s.st!=="Pending")return;
+  s.st=st;
+  if(st==="Approved")d.bal+=Number(s.coin);
+  sv();
+}
+function addW(){
+  const amt=Number(document.getElementById("wCoin").value);
+  const meth=document.getElementById("wMeth").value;
+  const acc=document.getElementById("wAcc").value.trim();
+  if(!amt||amt<d.min||amt>d.bal||!acc)return;
+  d.bal-=amt;
+  d.wds.unshift({id:Date.now()+Math.random(),amt,meth,acc,st:"Pending"});
+  document.getElementById("wCoin").value="";
+  document.getElementById("wAcc").value="";
+  sv();
+}
+function actW(id,st){
+  const w=d.wds.find(x=>x.id===id);
+  if(!w||w.st!=="Pending")return;
+  w.st=st;
+  if(st==="Rejected")d.bal+=Number(w.amt);
+  sv();
+}
+function stClass(st){
+  if(st==="Approved"||st==="Paid")return "st-ok";
+  if(st==="Rejected")return "st-no";
+  return "st-wait";
+}
+function ren(){
+  document.getElementById("bal").textContent=d.bal;
+  document.getElementById("minShow").textContent=d.min;
+  document.getElementById("minInp").value=d.min;
+  const n=document.getElementById("pName"),h=document.getElementById("pHandle");
+  if(document.activeElement!==n)n.value=d.name;
+  if(document.activeElement!==h)h.value=d.handle;
+
+  document.getElementById("rList").innerHTML=d.rules.map(r=>"<li>"+r+"</li>").join("");
+  document.getElementById("aRules").innerHTML=d.rules.map((r,i)=>'<div class="item">'+r+' <button type="button" class="b3" onclick="delR('+i+')">Del</button></div>').join("");
+
+  document.getElementById("uTasks").innerHTML=d.tasks.length?d.tasks.map(t=>
+    '<div class="item"><span class="tag">'+t.plat+'</span><b>'+t.title+'</b> <span class="st-ok">(+'+t.coin+' Coins)</span><br><a href="'+t.link+'" target="_blank">लिङ्क खोल्नुहोस्</a>'+
+    '<input id="pr-'+t.id+'" placeholder="प्रमाण / युजरनेम"><input type="file" id="fl-'+t.id+'" accept="image/*">'+
+    '<button type="button" class="b2" onclick="sendP('+t.id+')">पठाउनुहोस्</button></div>'
+  ).join(""):"कुनै टास्क छैन।";
+
+  document.getElementById("aTasks").innerHTML=d.tasks.length?d.tasks.map(t=>
+    '<div class="item"><span class="tag">'+t.plat+'</span><b>'+t.title+'</b> <span class="st-ok">(+'+t.coin+')</span> <button type="button" class="b3" onclick="delT('+t.id+')">Del</button></div>'
+  ).join(""):"कुनै टास्क छैन।";
+
+  document.getElementById("uSubs").innerHTML=d.subs.map(s=>
+    '<div class="item"><span class="tag">'+(s.plat||'Task')+'</span><b>'+s.title+'</b> (+'+s.coin+') — <span class="'+stClass(s.st)+'">'+s.st+'</span><br>'+s.pr+(s.img?'<img src="'+s.img+'">':'')+'</div>'
+  ).join("");
+
+  document.getElementById("aSubs").innerHTML=d.subs.map(s=>
+    '<div class="item"><span class="tag">'+(s.plat||'Task')+'</span><b>'+s.u+' ('+s.h+')</b> — '+s.title+' (+'+s.coin+') <span class="'+stClass(s.st)+'">['+s.st+']</span><br>'+s.pr+(s.img?'<img src="'+s.img+'">':'')+
+    (s.st==="Pending"?'<br><button type="button" class="b2" onclick="actS('+s.id+',\'Approved\')">Approve</button><button type="button" class="b3" onclick="actS('+s.id+',\'Rejected\')">Reject</button>':'')+'</div>'
+  ).join("");
+
+  document.getElementById("uWds").innerHTML=d.wds.map(w=>'<div class="item">'+w.amt+' Coins — '+w.meth+' ('+w.acc+') — <span class="'+stClass(w.st)+'">'+w.st+'</span></div>').join("");
+  document.getElementById("aWds").innerHTML=d.wds.map(w=>
+    '<div class="item">'+w.amt+' Coins — '+w.meth+' ('+w.acc+') <span class="'+stClass(w.st)+'">['+w.st+']</span>'+
+    (w.st==="Pending"?'<br><button type="button" class="b2" onclick="actW('+w.id+',\'Paid\')">Paid</button><button type="button" class="b3" onclick="actW('+w.id+',\'Rejected\')">Reject</button>':'')+'</div>'
+  ).join("");
+}
+ren();
+</script>
+</body>
+</html>
