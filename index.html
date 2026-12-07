@@ -241,5 +241,37 @@ function ren(){
 }
 ren();
 </script>
+  <script>
+(function() {
+  const ADMIN_PIN = "97051";
+  let adminUnlocked = false;
+
+  function askAdminPin() {
+    if (adminUnlocked) return true;
+    const input = prompt("Admin Panel खोल्न PIN हाल्नुहोस्:");
+    if (input === ADMIN_PIN) {
+      adminUnlocked = true;
+      return true;
+    }
+    alert("गलत PIN! Admin Panel खुल्दैन।");
+    return false;
+  }
+
+  document.addEventListener("click", function(e) {
+    const target = e.target.closest("button, a, [role='tab'], .tab-btn, .admin-btn, [onclick*='admin' i], [onclick*='Admin' i]");
+    if (!target) return;
+
+    const text = (target.innerText || target.textContent || "").toLowerCase();
+    const attrs = ((target.id || "") + " " + (target.className || "") + " " + (target.getAttribute("onclick") || "") + " " + (target.getAttribute("data-tab") || "") + " " + (target.getAttribute("data-panel") || "")).toLowerCase();
+
+    if (text.includes("admin") || attrs.includes("admin")) {
+      if (!askAdminPin()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
